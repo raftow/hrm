@@ -80,7 +80,7 @@ class EmployeeCandidate extends AfwObject{
                return "متقدم  : ".$this->getVal("full_name");
         }
         
-        public function list_of_campaign_id()
+        public static function list_of_campaign_id()
 	{
 		$file_dir_name = dirname(__FILE__);
                 
@@ -178,15 +178,15 @@ class EmployeeCandidate extends AfwObject{
                 return SchoolYear::loadByMainIndex($this->getVal("orgunit_id"),$this->getVal("campaign_id"));
         }
 
-        public function list_of_level() {
+        public static function list_of_level() {
                 return Student::list_of_level();
         }
 
-        public function list_of_eval() {
+        public static function list_of_eval() {
                 return Student::list_of_eval();
         }
 
-        public function list_of_moral() {
+        public static function list_of_moral() {
                 $list_of_items = array();
                 if(AfwSession::config("moral_poor",false))
                 {
@@ -200,7 +200,7 @@ class EmployeeCandidate extends AfwObject{
                 return  $list_of_items;
         }
 
-        public function list_of_capacity() {
+        public static function list_of_capacity() {
                 $list_of_items = array();
                 $list_of_items[1] = "مقبول";
                 $list_of_items[2] = "ضعيف";
@@ -211,7 +211,7 @@ class EmployeeCandidate extends AfwObject{
                 return  $list_of_items;
         }
 
-        public function list_of_presence() {
+        public static function list_of_presence() {
                 $list_of_items = array();
                 $list_of_items[1] = "حضوري";
                 $list_of_items[2] = "عن بعد";
