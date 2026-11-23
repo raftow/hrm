@@ -223,7 +223,7 @@ class EmployeeCandidate extends AfwObject{
         {
                 $gdob = $this->getVal("birth_date_en");
                 $start_date = $this->getVal("start_date_en"); //date("Y-m-d");
-                $diff = diff_date($start_date,$gdob);
+                $diff = AfwDateHelper::diff_date($start_date, $gdob);
                 $age = round(($diff/354.0)*2)/2;
                 return $age; // "$age = round of $diff = diff_date($today,$gdob)";
         }
