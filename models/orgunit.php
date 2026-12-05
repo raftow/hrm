@@ -168,7 +168,7 @@ class Orgunit extends AfwMomkenObject
     }
 
 
-    public static function loadByCRMCode($crm_code, $create_obj_if_not_found = false)
+    public static function loadByCRMCode(string $crm_code, $create_obj_if_not_found = false)
     {
         $obj = new Orgunit();
         if (!$crm_code) throw new AfwRuntimeException("loadByCRMCode : crm_code is mandatory field");
@@ -181,7 +181,7 @@ class Orgunit extends AfwMomkenObject
             return $obj;
         } elseif ($create_obj_if_not_found) {
             $obj->set("crm_code", $crm_code);
-
+            $obj->set("hrm_code", $crm_code); // hrm_code and crm code are same when created here in Momken
             $obj->insert();
             $obj->is_new = true;
             return $obj;
@@ -267,17 +267,16 @@ class Orgunit extends AfwMomkenObject
                     // "titre_en" => $titre_en,
                 ];
 
-                
+
                 unset($obj);
                 $obj = new Orgunit();
                 $obj->select("active", "Y");
 
                 $obj->selectOneOfListOfCritirea($arrSelects);
                 $nbFound = $obj->count();
-                if($nbFound>1) {
+                if ($nbFound > 1) {
                     die("2 units found with : $titre_short / $titre");
-                }
-                elseif($nbFound==1) {
+                } elseif ($nbFound == 1) {
                     unset($obj);
                     $obj = new Orgunit();
                     $obj->select("active", "Y");
@@ -286,31 +285,30 @@ class Orgunit extends AfwMomkenObject
                     if ($obj->load()) {
                         $load_try_query .= "\n mysql ok 2 : " . $obj->getLastSqlQuery();
                         $obj->how_found_and_loaded = "عن طريق الاسم بالعربية $titre_short/$titre لدى الموراد البشرية يرقم التسلسلي : {" . $obj->id . "}";
-                    }
-                    else {
+                    } else {
                         $load_try_query .= "\n mysql empty 2 : " . $obj->getLastSqlQuery();
                     }
                 }
-                
             }
         }
 
 
-        
+
         $_how_found_and_loaded = $obj->how_found_and_loaded;
-        $found_hrm_code = $obj->getVal($hrm_crm."_code");
+        $found_hrm_code = $obj->getVal($hrm_crm . "_code");
         $found_titre_short = $obj->getVal("titre_short");
         $found_titre = $obj->getVal("titre");
-        if (($hrm_crm_code != $found_hrm_code) and 
-            ($found_titre_short != $titre_short) and 
-            ($found_titre != $titre) and 
+        if (($hrm_crm_code != $found_hrm_code) and
+            ($found_titre_short != $titre_short) and
+            ($found_titre != $titre) and
             (!AfwStringHelper::stringContain($found_hrm_code, $hrm_crm_code)) and
-            $_how_found_and_loaded) {
+            $_how_found_and_loaded
+        ) {
             die("findOrgunit is trying to find <br> rowExternal($hrm_crm : $hrm_crm_code) = " . var_export($rowExternal, true) .
                 "<br>\n title is :$titre_short/$titre <br> \n 
                 and found : \n
                 $_how_found_and_loaded, <br> \n                 
-                object found : " . $obj->getDisplay()." <br> \n 
+                object found : " . $obj->getDisplay() . " <br> \n 
                 found $hrm_crm code : $found_hrm_code
                 load_try_query = $load_try_query");
         }
@@ -477,18 +475,18 @@ class Orgunit extends AfwMomkenObject
                 }
             }
             $old_id_responsible = $this->getVal("id_responsible");
-            if(!$id_responsible) $id_responsible = 0;
+            if (!$id_responsible) $id_responsible = 0;
             if ($force_update_responsible or ($id_responsible != $old_id_responsible)) {
                 $this->set("id_responsible", $id_responsible);
                 $this->alert .= " newresponsible";
-                if($id_responsible != $old_id_responsible) $this->old_id_responsible = $old_id_responsible;
+                if ($id_responsible != $old_id_responsible) $this->old_id_responsible = $old_id_responsible;
             }
             $this->set("active", $uactive);
         }
         // @note : if we found by name no disable because sometime we disable old unit and create new one 
         // with same name just parent change
         // so we disable only if found by code                        
-        elseif($this->foundByCode) { 
+        elseif ($this->foundByCode) {
             $this->set("active", $uactive);
             $this->alert .= " unit-disabled";
             $this->action_done .= "\n تم جعل الوحدة غير نشطة";
