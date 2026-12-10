@@ -167,6 +167,14 @@ class Orgunit extends AfwMomkenObject
         } else return null;
     }
 
+    public static function loadByCRMOrHrmCode(string $crm_or_hrm_code)
+    {
+        $obj = self::loadByCRMCode($crm_or_hrm_code);
+        if (!$obj) $obj = self::loadByHRMCode($crm_or_hrm_code);
+
+        return $obj;
+    }
+
 
     public static function loadByCRMCode(string $crm_code, $create_obj_if_not_found = false)
     {
@@ -186,6 +194,21 @@ class Orgunit extends AfwMomkenObject
             $obj->is_new = true;
             return $obj;
         } else return null;
+    }
+
+    public function getPicture()
+    {
+        $crm_code = $this->getVal("crm_code");
+        $main_company = AfwSession::currentCompany();
+        $pic = "../client-$main_company/logos/logo-company-$crm_code.png";
+        $no_pic = "../client-$main_company/logos/no-logo.png";
+        if (file_exists($pic)) {
+            return "<div class=\"hzm-width-100 hzm-text-center hzm_margin_bottom picture\">
+                        <img class=\"item hzm-container-center hzm-vertical-align-middle\" src=\"$pic\" style=\"width: 100%;height: 100%;object-fit: contain;\"/>
+                    </div>";
+        } else return "<div class=\"hzm-width-100 hzm-text-center hzm_margin_bottom picture\">
+                        <img class=\"item hzm-container-center hzm-vertical-align-middle\" src=\"$no_pic\" style=\"width: 100%;height: 100%;object-fit: contain;\"/>
+                    </div>";
     }
 
     public function getRAMObjectData()
@@ -1114,24 +1137,27 @@ class Orgunit extends AfwMomkenObject
         $menu_folder["items"][$my_id]["id"] = $this->getId();
         $menu_folder["items"][$my_id]["menu_name"] = $title_lang;
         $menu_folder["items"][$my_id]["page"] = $this->getUrl($extended_orgunit_class, $extended_orgunit_module);
-        $menu_folder["items"][$my_id]["css"] = "bf";
+        $menu_folder["items"][$my_id]["css"] = "bf orgunit parent";
         $menu_folder["items"][$my_id]["color"] = $colors[$my_id % 7];
+        $menu_folder["items"][$my_id]["picture"] = $this->getPicture();
 
         $subOrgList = $this->get("subOrgList");
         $subOrgList_count = count($subOrgList);
         //die("Orgunit($my_id)->getOrgunitMenu() ->get(subOrgList) => (count=$subOrgList_count)".var_export($subOrgList,true));
         foreach ($subOrgList as $org_item) {
-            if ($org_item and (is_object($org_item)) and $org_item->isActive()) {
-                $menu_folder["items"][$org_item->getId()] = array();
+            $org_item_id =  $org_item->getId();
+            if ($org_item and $org_item_id and (is_object($org_item)) and $org_item->isActive()) {
+                $menu_folder["items"][$org_item_id] = array();
                 $title_lang =  $org_item->getShortDisplay($lang);
-                $org_item_id =  $org_item->getId();
+
                 if (!$title_lang) $title_lang = "orgunit-$org_item_id-$lang";
-                $menu_folder["items"][$org_item->getId()]["id"] = $org_item->getId();
-                $menu_folder["items"][$org_item->getId()]["menu_name"] = $title_lang;
-                $menu_folder["items"][$org_item->getId()]["page"] = $org_item->getUrl($extended_orgunit_class, $extended_orgunit_module);
-                $menu_folder["items"][$org_item->getId()]["css"] = "bf";
-                $menu_folder["items"][$org_item->getId()]["icon"] = "sub-org";
-                $menu_folder["items"][$org_item->getId()]["color"] = $colors[$org_item_id % 7];
+                $menu_folder["items"][$org_item_id]["id"] = $org_item_id;
+                $menu_folder["items"][$org_item_id]["menu_name"] = $title_lang;
+                $menu_folder["items"][$org_item_id]["page"] = $org_item->getUrl($extended_orgunit_class, $extended_orgunit_module);
+                $menu_folder["items"][$org_item_id]["css"] = "bf orgunit child";
+                $menu_folder["items"][$org_item_id]["picture"] = $org_item->getPicture();
+                $menu_folder["items"][$org_item_id]["icon"] = "sub-org";
+                $menu_folder["items"][$org_item_id]["color"] = $colors[$org_item_id % 7];
             } else {
                 /*
                       if($this->getId()==80)
