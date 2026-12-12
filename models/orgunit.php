@@ -196,12 +196,36 @@ class Orgunit extends AfwMomkenObject
         } else return null;
     }
 
+    public function getCompanyCrmCode()
+    {
+        list($company_crm_code,) = explode("-", $this->getVal("crm_code"));
+
+
+        if (!$company_crm_code) {
+            $companyParentObj = $this->het("id_sh_parent");
+            if ($companyParentObj) $company_crm_code = $companyParentObj->getCompanyCrmCode();
+        }
+
+
+        return $company_crm_code;
+    }
+
+    public function getPictureFileName()
+    {
+        $main_company = AfwSession::currentCompany();
+        $crm_code = $this->getVal("crm_code");
+        $pic = "../client-$main_company/logos/logo-company-$crm_code.png";
+        if (file_exists($pic)) return $pic;
+        $crm_code = $this->getCompanyCrmCode();
+        return "../client-$main_company/logos/logo-company-$crm_code.png";
+    }
+
     public function getPicture()
     {
-        $crm_code = $this->getVal("crm_code");
         $main_company = AfwSession::currentCompany();
-        $pic = "../client-$main_company/logos/logo-company-$crm_code.png";
+
         $no_pic = "../client-$main_company/logos/no-logo.png";
+        $pic = $this->getPictureFileName();
         if (file_exists($pic)) {
             return "<div class=\"hzm-width-100 hzm-text-center hzm_margin_bottom picture\">
                         <img class=\"item hzm-container-center hzm-vertical-align-middle\" src=\"$pic\" style=\"width: 100%;height: 100%;object-fit: contain;\"/>
@@ -1113,57 +1137,61 @@ class Orgunit extends AfwMomkenObject
     public function getOrgunitMenu($extended_orgunit_class = "Orgunit", $extended_orgunit_module = "hrm")
     {
         $lang = AfwLanguageHelper::getGlobalLanguage();
-        global $MENU_ICONS, $menu_css_arr;
 
         $colors = array(0 => "red", 1 => "yellow", 2 => "orange", 3 => "green", 4 => "blue", 5 => "nili", 6 => "purpule");
 
         $menu_folder = array();
 
-        $my_id = $this->getId();
-        $menu_folder["id"] = $my_id;
-        $menu_folder["menu_name"] = $this->getShortDisplay($lang);
-        if ($lang == "ar") $lang_other = "en";
-        else $lang_other = "ar";
-        if (!trim($menu_folder["menu_name"])) $menu_folder["menu_name"] = "menu.orgunit" . $this->getId();
-        $menu_folder["page"] = "main.php?Main_Page=org.php&org=" . $this->getId();
-        $menu_folder["css"] = $menu_css_arr[$my_id];
-        if (!$menu_folder["css"]) $menu_folder["css"] = "info";
-        $menu_folder["icon"] = $MENU_ICONS[$my_id];
-        $menu_folder["items"] = array();
+        $my_id = $extended_orgunit_class::OrunitIdToMyId($this->getId());
+        if ($my_id) {
+            $menu_folder["id"] = $my_id;
+            $menu_folder["menu_name"] = $this->getShortDisplay($lang);
+            if ($lang == "ar") $lang_other = "en";
+            else $lang_other = "ar";
+            if (!trim($menu_folder["menu_name"])) $menu_folder["menu_name"] = "menu.orgunit" . $this->getId();
+            $menu_folder["page"] = "main.php?Main_Page=org.php&org=" . $this->getId();
+            //$menu_folder["css"] = $menu_css_arr[$my_id];
+            if (!$menu_folder["css"]) $menu_folder["css"] = "info";
+            //$menu_folder["icon"] = $MENU_ICONS[$my_id];
+            $menu_folder["items"] = array();
 
-        $menu_folder["items"][$my_id] = array();
-        $title_lang =  $this->getShortDisplay($lang);
-        if (!$title_lang) $title_lang = "orgunit-$my_id-$lang";
-        $menu_folder["items"][$my_id]["id"] = $this->getId();
-        $menu_folder["items"][$my_id]["menu_name"] = $title_lang;
-        $menu_folder["items"][$my_id]["page"] = $this->getUrl($extended_orgunit_class, $extended_orgunit_module);
-        $menu_folder["items"][$my_id]["css"] = "bf orgunit parent";
-        $menu_folder["items"][$my_id]["color"] = $colors[$my_id % 7];
-        $menu_folder["items"][$my_id]["picture"] = $this->getPicture();
+            $menu_folder["items"][$my_id] = array();
+            $title_lang =  $this->getShortDisplay($lang);
+            if (!$title_lang) $title_lang = "$extended_orgunit_class-$my_id-$lang";
+            $menu_folder["items"][$my_id]["id"] = $this->getId();
+            $menu_folder["items"][$my_id]["menu_name"] = $title_lang;
+            $menu_folder["items"][$my_id]["page"] = $this->getUrl($extended_orgunit_class, $extended_orgunit_module);
+            $menu_folder["items"][$my_id]["css"] = "bf orgunit parent";
+            $menu_folder["items"][$my_id]["color"] = $colors[$my_id % 7];
+            $menu_folder["items"][$my_id]["picture"] = $this->getPicture();
 
-        $subOrgList = $this->get("subOrgList");
-        $subOrgList_count = count($subOrgList);
-        //die("Orgunit($my_id)->getOrgunitMenu() ->get(subOrgList) => (count=$subOrgList_count)".var_export($subOrgList,true));
-        foreach ($subOrgList as $org_item) {
-            $org_item_id =  $org_item->getId();
-            if ($org_item and $org_item_id and (is_object($org_item)) and $org_item->isActive()) {
-                $menu_folder["items"][$org_item_id] = array();
-                $title_lang =  $org_item->getShortDisplay($lang);
+            $subOrgList = $this->get("subOrgList");
+            $subOrgList_count = count($subOrgList);
+            //die("Orgunit($my_id)->getOrgunitMenu() ->get(subOrgList) => (count=$subOrgList_count)".var_export($subOrgList,true));
+            foreach ($subOrgList as $org_item) {
+                /**
+                 * @var Orgunit $org_item
+                 */
+                $org_item_id =  $extended_orgunit_class::OrunitIdToMyId($org_item->getId());
+                if ($org_item and $org_item_id and (is_object($org_item)) and $org_item->isActive()) {
+                    $menu_folder["items"][$org_item_id] = array();
+                    $title_lang =  $org_item->getShortDisplay($lang);
 
-                if (!$title_lang) $title_lang = "orgunit-$org_item_id-$lang";
-                $menu_folder["items"][$org_item_id]["id"] = $org_item_id;
-                $menu_folder["items"][$org_item_id]["menu_name"] = $title_lang;
-                $menu_folder["items"][$org_item_id]["page"] = $org_item->getUrl($extended_orgunit_class, $extended_orgunit_module);
-                $menu_folder["items"][$org_item_id]["css"] = "bf orgunit child";
-                $menu_folder["items"][$org_item_id]["picture"] = $org_item->getPicture();
-                $menu_folder["items"][$org_item_id]["icon"] = "sub-org";
-                $menu_folder["items"][$org_item_id]["color"] = $colors[$org_item_id % 7];
-            } else {
-                /*
+                    if (!$title_lang) $title_lang = "orgunit-$org_item_id-$lang";
+                    $menu_folder["items"][$org_item_id]["id"] = $org_item_id;
+                    $menu_folder["items"][$org_item_id]["menu_name"] = $title_lang;
+                    $menu_folder["items"][$org_item_id]["page"] = $org_item->getUrl($extended_orgunit_class, $extended_orgunit_module);
+                    $menu_folder["items"][$org_item_id]["css"] = "bf orgunit child";
+                    $menu_folder["items"][$org_item_id]["picture"] = $org_item->getPicture();
+                    $menu_folder["items"][$org_item_id]["icon"] = "sub-org";
+                    $menu_folder["items"][$org_item_id]["color"] = $colors[$org_item_id % 7];
+                } else {
+                    /*
                       if($this->getId()==80)
                       {
                           throw new AfwRuntimeException("bf_item = ".var_export($bf_item,true));
                       }*/
+                }
             }
         }
 
@@ -1314,5 +1342,22 @@ class Orgunit extends AfwMomkenObject
         }*/
 
         return true;
+    }
+
+    public static function getCurrentOrgunitIdCond($col = "orgunit_id"): string
+    {
+        $orgunit_id = self::getCurrentOrgunitId();
+        if (!$orgunit_id) return "1=1"; // no orgunit restriction
+        return "$col = $orgunit_id";
+    }
+
+    public static function getCurrentOrgunitId(): int
+    {
+        $company = AfwSession::currentCompany();
+        list($branch_code,) = AfwSession::currentBranchCode();
+        if (!$branch_code) return 0;
+        if ($branch_code == $company) return 0;
+        $orgObj = Orgunit::loadByCRMOrHrmCode($branch_code);
+        return $orgObj ? $orgObj->id : 0;
     }
 }
